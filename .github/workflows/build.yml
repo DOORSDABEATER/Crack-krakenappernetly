@@ -19,49 +19,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Extract DeS Sea source
+        shell: bash
+        run: |
+          if [ ! -f "des-sea-krakthor-integrated-source.zip" ]; then
+            echo "ERROR: Integrated source ZIP is missing!"
+            exit 1
+          fi
+
+          unzip -oq des-sea-krakthor-integrated-source.zip -d .
+
+          if [ ! -f "des-sea/build.gradle.kts" ]; then
+            echo "ERROR: des-sea/build.gradle.kts not found!"
+            find . -maxdepth 4 -name "build.gradle.kts"
+            exit 1
+          fi
+
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
+          cache-dependency-path: des-sea/build.gradle.kts
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Find or extract project
-        shell: bash
-        run: |
-          if [ ! -f "build.gradle.kts" ] && [ ! -f "des-sea/build.gradle.kts" ]; then
-            ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+      - name: Build DeS Sea
+        run: gradle -p des-sea clean build
 
-            if [ -z "$ZIP_FILE" ]; then
-              echo "ERROR: No DeS Sea project or source ZIP found."
-              exit 1
-            fi
-
-            echo "Extracting $ZIP_FILE"
-            unzip -oq "$ZIP_FILE" -d .
-          fi
-
-          if [ -f "des-sea/build.gradle.kts" ]; then
-            echo "PROJECT_DIR=des-sea" >> "$GITHUB_ENV"
-          elif [ -f "build.gradle.kts" ]; then
-            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
-          else
-            echo "ERROR: build.gradle.kts was not found."
-            exit 1
-          fi
-
-      - name: Build plugin
-        run: gradle -p "$PROJECT_DIR" clean build
-
-      - name: Upload plugin JAR
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: DeSSea-Krakthor-JAR
-          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          path: des-sea/build/libs/*.jar
           if-no-files-found: error
           
