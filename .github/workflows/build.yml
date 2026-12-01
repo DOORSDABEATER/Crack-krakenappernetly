@@ -19,18 +19,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract DeS Sea source
+      - name: Extract fixed DeS Sea source
         shell: bash
         run: |
-          if [ ! -f "des-sea-krakthor-integrated-source.zip" ]; then
-            echo "ERROR: Integrated source ZIP is missing!"
+          ZIP_FILE="DeSSea-Krakthor-0.1.1-source-fixed.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: $ZIP_FILE not found!"
+            ls -lah
             exit 1
           fi
 
-          unzip -oq des-sea-krakthor-integrated-source.zip -d .
+          unzip -oq "$ZIP_FILE" -d .
 
           if [ ! -f "des-sea/build.gradle.kts" ]; then
-            echo "ERROR: des-sea/build.gradle.kts not found!"
+            echo "ERROR: des-sea/build.gradle.kts missing!"
             find . -maxdepth 4 -name "build.gradle.kts"
             exit 1
           fi
@@ -48,13 +51,13 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Build DeS Sea
+      - name: Build DeS Sea 0.1.1
         run: gradle -p des-sea clean build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DeSSea-Krakthor-JAR
+          name: DeSSea-Krakthor-0.1.1-JAR
           path: des-sea/build/libs/*.jar
           if-no-files-found: error
           
